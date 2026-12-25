@@ -1,0 +1,15 @@
+.git
+.gitignore
+.gcalsync
+gcalsync
+.agents
+.aws
+.codex
+openspec/
+*_test.go
+*.md
+*.sh
+.env*
+client_secret*.json
+
+sync-allowlist*.json

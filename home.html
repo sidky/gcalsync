@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calendar sync</title>
+<style>
+body{background:#f4f7fa;color:#183249;font:16px/1.55 system-ui;margin:7vh auto;padding:0 5%;max-width:780px}
+section{background:white;border:1px solid #dae3ec;border-radius:16px;padding:24px;margin:20px 0}
+header,article,form{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header,article{justify-content:space-between}article{border-top:1px solid #eee;padding:16px 0}
+button,input,textarea{font:inherit;border:1px solid #bdd0dc;padding:8px 12px;border-radius:8px;background:white;color:inherit}
+button{cursor:pointer}button:hover{border-color:#076c68}.action{background:#076c68;color:white}input[type=radio]{accent-color:#076c68}
+textarea{box-sizing:border-box;width:100%;margin-top:18px;font:14px/1.6 monospace}h2{margin-top:0}small{color:#516578}label{overflow-wrap:anywhere}
+</style>
+{{if .Local}}<p><strong>Local preview</strong> · {{if eq .Local "demo"}}Simulated accounts{{else}}Google sign-in with read-only Calendar access{{end}} · No calendar changes</p>{{end}}
+<header><h1>Calendar sync</h1>{{if .ID}}<form method="post" action="/action"><input type="hidden" name="csrf" value="{{.CSRF}}"><button name="action" value="logout">Log out</button></form>{{end}}</header>
+{{if .ID}}
+{{if not .Writes}}<p>Calendar writes are disabled. Sync and cleanup are paused.</p>{{end}}<strong>{{.Owner.Primary.Email}}</strong>{{if .Owner.Primary.Reauth}} · <a href="/login">Reconnect primary with Google</a>{{end}}
+<section><h2>Secondary accounts</h2>
+<p>New primary events go to the default account. {{if not .Local}}Linking your first account also copies existing eligible primary events to it.{{end}}</p>
+{{range $id,$l:=.Owner.Links}}
+{{if $l.Removing}}<p>Cleanup pending for {{$l.Email}}</p>{{else}}
+<article><form method="post" action="/action"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{$id}}">
+<input type="hidden" name="action" value="default">
+<label><input type="radio" name="choice" {{if eq $id $.Owner.Default}}checked{{end}} {{if eq $.Count 1}}disabled{{end}} onchange="if(confirm('Change the default for future events?'))this.form.submit();else this.checked=false"> {{$l.Email}}</label>{{if eq $id $.Owner.Default}}<small>Default</small>{{end}}</form>
+{{if $l.Reauth}}Reconnect using Add Google account{{end}}
+<form method="post" action="/action" onsubmit="return confirm('Unlink and delete ALL paired primary events, including older events and those originally created on the primary?')"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{$id}}"><button name="action" value="unlink" {{if not $.Writes}}disabled{{end}}>Unlink</button></form></article>{{end}}{{end}}
+<form method="post" action="/action"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="action" name="action" value="link">{{if eq .Local "demo"}}Add demo account{{else}}Add Google account{{end}}</button>{{if not .Local}}<button name="action" value="refresh">Force refresh</button>{{end}}</form></section>
+<section><h2>Activity</h2><form method="post" action="/action"><input type="hidden" name="csrf" value="{{.CSRF}}"><label>Entries to keep <input type="number" required min="1" name="limit" value="{{.Owner.Limit}}"></label><button name="action" value="limit">Save</button></form>
+<textarea aria-label="Recent activity" readonly rows="10">{{.Logs}}</textarea></section>
+{{else}}<section><h2>Manage your calendars in one place</h2><p>Sign in with your primary Google account to connect your other calendars.</p><form action="/login"><button class="action">{{if eq .Local "demo"}}Sign in with demo account{{else}}Sign in with Google{{end}}</button></form></section>{{end}}</html>

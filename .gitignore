@@ -1,0 +1,5 @@
+/gcalsync
+
+client_secret*.json
+
+sync-allowlist*.json
